@@ -1,0 +1,113 @@
+[
+  {
+    "id": 1,
+    "name": "Sparkle Laundry",
+    "city": "Lagos",
+    "area": "Ikeja",
+    "address": "23 Allen Ave, Ikeja",
+    "phone": "+2347012340001",
+    "rating": 4.6,
+    "services": [
+      "washFold",
+      "pickup"
+    ],
+    "lat": 6.605,
+    "lng": 3.349,
+    "hours": "7am - 8pm"
+  },
+  {
+    "id": 2,
+    "name": "FreshPress Dryclean",
+    "city": "Lagos",
+    "area": "Victoria Island",
+    "address": "12 Ozumba Mbadiwe, VI",
+    "phone": "+2347012340002",
+    "rating": 4.8,
+    "services": [
+      "dryClean",
+      "express"
+    ],
+    "lat": 6.438,
+    "lng": 3.427,
+    "hours": "8am - 9pm"
+  },
+  {
+    "id": 3,
+    "name": "QuickWash",
+    "city": "Abuja",
+    "area": "Wuse",
+    "address": "Plot 34 Wuse, Abuja",
+    "phone": "+2347012340003",
+    "rating": 4.2,
+    "services": [
+      "washFold",
+      "express"
+    ],
+    "lat": 9.08,
+    "lng": 7.48,
+    "hours": "7am - 7pm"
+  },
+  {
+    "id": 4,
+    "name": "Capital Cleaners",
+    "city": "Abuja",
+    "area": "Garki",
+    "address": "Garki Market Rd",
+    "phone": "+2347012340004",
+    "rating": 4.7,
+    "services": [
+      "dryClean",
+      "pickup"
+    ],
+    "lat": 9.0578,
+    "lng": 7.4673,
+    "hours": "8am - 8pm"
+  },
+  {
+    "id": 5,
+    "name": "RiverSide Laundry",
+    "city": "Port Harcourt",
+    "area": "GRA",
+    "address": "12 Forces Ave, PH",
+    "phone": "+2347012340005",
+    "rating": 4.4,
+    "services": [
+      "washFold",
+      "pickup"
+    ],
+    "lat": 4.8196,
+    "lng": 7.0498,
+    "hours": "7am - 8pm"
+  },
+  {
+    "id": 6,
+    "name": "Nitek Laundry",
+    "city": "Warri",
+    "area": "Effurun",
+    "address": "Ubeji Rd, Warri",
+    "phone": "+2347012340006",
+    "rating": 4.1,
+    "services": [
+      "washFold"
+    ],
+    "lat": 5.512,
+    "lng": 5.751,
+    "hours": "8am - 6pm"
+  },
+  {
+    "id": 7,
+    "name": "Delta Dry Cleaners",
+    "city": "Asaba",
+    "area": "Old Asaba",
+    "address": "Ozalla Rd, Asaba",
+    "phone": "+2347012340007",
+    "rating": 4.3,
+    "services": [
+      "dryClean",
+      "pickup"
+    ],
+    "lat": 6.205,
+    "lng": 6.731,
+    "hours": "8am - 7pm"
+  }
+]

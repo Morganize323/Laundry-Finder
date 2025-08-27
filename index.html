@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Laundry Locator — Nigeria</title>
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root{
+      --bg:#f6f8fb; --card:#ffffff; --accent:#0b84ff; --muted:#6b7280; --glass: rgba(255,255,255,0.6);
+      --shadow: 0 6px 18px rgba(15,23,42,0.08);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body,#app{height:100%;}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#eef3fb);color:#0f172a}
+
+    header{padding:18px 24px;display:flex;align-items:center;gap:18px}
+    .logo{font-weight:700;color:var(--accent);font-size:1.2rem}
+    .container{display:grid;grid-template-columns:380px 1fr;gap:20px;padding:20px;max-width:1200px;margin:0 auto}
+
+    /* sidebar */
+    .sidebar{background:var(--card);border-radius:12px;padding:16px;box-shadow:var(--shadow);height:calc(100vh - 120px);overflow:auto}
+    .control{display:flex;gap:8px;margin-bottom:12px}
+    .control select,.control input{flex:1;padding:10px;border-radius:8px;border:1px solid #e6eef8;background:#fff}
+    .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .chip{padding:8px 10px;border-radius:999px;background:#f1f5f9;border:1px solid #e6eef8;cursor:pointer}
+
+    .list{display:flex;flex-direction:column;gap:12px}
+    .card{display:flex;gap:12px;padding:12px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.98),#fff);box-shadow:var(--shadow);align-items:center}
+    .card img{width:68px;height:68px;border-radius:10px;object-fit:cover}
+    .meta{flex:1}
+    .meta h4{margin:0 0 6px 0;font-size:1rem}
+    .meta p{margin:0;color:var(--muted);font-size:0.9rem}
+    .meta .badges{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+    .badge{font-size:0.8rem;padding:4px 8px;border-radius:6px;background:#f8fafc;border:1px solid #e6eef8}
+
+    .actions{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+    .btn{padding:8px 10px;border-radius:8px;border:0;background:var(--accent);color:white;text-decoration:none;font-weight:600}
+    .ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+
+    /* map area */
+    .map-area{display:flex;flex-direction:column;gap:12px}
+    #map{height:66vh;border-radius:12px;box-shadow:var(--shadow)}
+    .results-bar{display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--card);border-radius:10px}
+
+    footer{padding:18px;text-align:center;color:var(--muted);font-size:0.9rem}
+
+    /* responsive */
+    @media (max-width:980px){
+      .container{grid-template-columns:1fr;}
+      .sidebar{height:auto}
+      #map{height:50vh}
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header>
+      <div class="logo">Laundry Locator 🇳🇬</div>
+      <div style="color:var(--muted)">Find trusted laundries across major Nigerian cities</div>
+    </header>
+
+    <main class="container">
+      <aside class="sidebar" aria-label="Search and filters">
+        <div class="control">
+          <select id="citySelect" aria-label="Choose city">
+            <option value="All">All Cities</option>
+            <option value="Lagos">Lagos</option>
+            <option value="Abuja">Abuja</option>
+            <option value="Port Harcourt">Port Harcourt</option>
+            <option value="Warri">Warri</option>
+            <option value="Asaba">Asaba</option>
+          </select>
+          <input id="searchInput" placeholder="Search laundries or area" aria-label="Search" />
+        </div>
+
+        <div class="filters">
+          <div class="chip" data-service="washFold">Wash & Fold</div>
+          <div class="chip" data-service="dryClean">Dry Clean</div>
+          <div class="chip" data-service="pickup">Pickup</div>
+          <div class="chip" data-service="express">Express</div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div style="font-weight:600">Available laundries</div>
+          <div style="color:var(--muted);font-size:0.9rem" id="count">0</div>
+        </div>
+
+        <div class="list" id="list"></div>
+      </aside>
+
+      <section class="map-area">
+        <div class="results-bar">
+          <div id="locationHint">Showing: <strong id="currentCity">All Cities</strong></div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <label style="color:var(--muted)">Sort</label>
+            <select id="sortSelect">
+              <option value="recommended">Recommended</option>
+              <option value="rating">Top rated</option>
+              <option value="distance">Closest (requires location)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="map"></div>
+
+      </section>
+    </main>
+
+    <footer>Data in this demo is sample data. Tap a card to call or get directions.</footer>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Sample dataset of laundries across cities with coords (approximate)
+    const laundries = [
+      {id:1,name:"Sparkle Laundry",city:"Lagos",area:"Ikeja",address:"23 Allen Ave, Ikeja",phone:"+2347012340001",rating:4.6,services:["washFold","pickup"],lat:6.6050,lng:3.3490,hours:"7am - 8pm"},
+      {id:2,name:"FreshPress Dryclean",city:"Lagos",area:"Victoria Island",address:"12 Ozumba Mbadiwe, VI",phone:"+2347012340002",rating:4.8,services:["dryClean","express"],lat:6.4380,lng:3.4270,hours:"8am - 9pm"},
+      {id:3,name:"QuickWash",city:"Abuja",area:"Wuse",address:"Plot 34 Wuse, Abuja",phone:"+2347012340003",rating:4.2,services:["washFold","express"],lat:9.0800,lng:7.4800,hours:"7am - 7pm"},
+      {id:4,name:"Capital Cleaners",city:"Abuja",area:"Garki",address:"Garki Market Rd",phone:"+2347012340004",rating:4.7,services:["dryClean","pickup"],lat:9.0578,lng:7.4673,hours:"8am - 8pm"},
+      {id:5,name:"RiverSide Laundry",city:"Port Harcourt",area:"GRA",address:"12 Forces Ave, PH",phone:"+2347012340005",rating:4.4,services:["washFold","pickup"],lat:4.8196,lng:7.0498,hours:"7am - 8pm"},
+      {id:6,name:"Nitek Laundry",city:"Warri",area:"Effurun",address:"Ubeji Rd, Warri",phone:"+2347012340006",rating:4.1,services:["washFold"],lat:5.5120,lng:5.7510,hours:"8am - 6pm"},
+      {id:7,name:"Delta Dry Cleaners",city:"Asaba",area:"Old Asaba",address:"Ozalla Rd, Asaba",phone:"+2347012340007",rating:4.3,services:["dryClean","pickup"],lat:6.2050,lng:6.7310,hours:"8am - 7pm"}
+    ];
+
+    // Initialize map
+    const map = L.map('map',{scrollWheelZoom:false}).setView([6.5244,3.3792],6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);
+
+    const markers = L.layerGroup().addTo(map);
+
+    // DOM refs
+    const listEl = document.getElementById('list');
+    const citySelect = document.getElementById('citySelect');
+    const searchInput = document.getElementById('searchInput');
+    const countEl = document.getElementById('count');
+    const currentCityEl = document.getElementById('currentCity');
+    const sortSelect = document.getElementById('sortSelect');
+
+    function renderList(items){
+      listEl.innerHTML = '';
+      items.forEach(item=>{
+        const div = document.createElement('div'); div.className='card';
+        div.innerHTML = `
+          <img src="https://picsum.photos/seed/laundry${item.id}/120/120" alt="${item.name}">
+          <div class="meta">
+            <h4>${item.name} <span style="font-weight:500;color:var(--muted);font-size:0.85rem">· ${item.rating}★</span></h4>
+            <p>${item.address} — ${item.area}, ${item.city}</p>
+            <div class="badges">
+              <div class="badge">Hours: ${item.hours}</div>
+              ${item.services.map(s=>`<div class="badge">${serviceLabel(s)}</div>`).join('')}
+            </div>
+          </div>
+          <div class="actions">
+            <a class="btn" href="tel:${item.phone}">Call</a>
+            <a class="ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${item.lat},${item.lng}">Directions</a>
+          </div>
+        `;
+        div.querySelector('.btn').addEventListener('click',()=>{ /* native dial handled by browser */ });
+        div.addEventListener('mouseenter',()=>{
+          if(item._marker) item._marker.openPopup();
+        });
+        listEl.appendChild(div);
+      });
+      countEl.textContent = items.length;
+    }
+
+    function serviceLabel(key){
+      return ({washFold:'Wash & Fold',dryClean:'Dry Clean',pickup:'Pickup',express:'Express'})[key]||key;
+    }
+
+    function updateMarkers(items){
+      markers.clearLayers();
+      items.forEach(it=>{
+        const m = L.marker([it.lat,it.lng]).addTo(markers).bindPopup(`<strong>${it.name}</strong><br>${it.address}<br>${it.phone}`);
+        it._marker = m; // keep reference
+      });
+      if(items.length>0){
+        const group = L.featureGroup(items.map(i=>i._marker));
+        map.fitBounds(group.getBounds().pad(0.6));
+      }
+    }
+
+    // Filtering logic
+    function applyFilters(){
+      const city = citySelect.value;
+      const q = searchInput.value.trim().toLowerCase();
+      const activeChips = Array.from(document.querySelectorAll('.chip.active')).map(c=>c.dataset.service);
+
+      let results = laundries.filter(l=>{
+        if(city!=='All' && l.city!==city) return false;
+        if(q){
+          const hay = (l.name+" "+l.area+" "+l.address+" "+l.city).toLowerCase();
+          if(!hay.includes(q)) return false;
+        }
+        if(activeChips.length){
+          return activeChips.every(s=>l.services.includes(s));
+        }
+        return true;
+      });
+
+      // sorting
+      const sort = sortSelect.value;
+      if(sort==='rating') results.sort((a,b)=>b.rating-a.rating);
+
+      currentCityEl.textContent = city==='All'? 'All Cities' : city;
+      renderList(results);
+      updateMarkers(results);
+    }
+
+    // chip toggles
+    document.querySelectorAll('.chip').forEach(ch=>{
+      ch.addEventListener('click',()=>{
+        ch.classList.toggle('active');
+        ch.style.background = ch.classList.contains('active') ? 'rgba(11,132,255,0.1)' : '#f1f5f9';
+        applyFilters();
+      });
+    });
+
+    citySelect.addEventListener('change',applyFilters);
+    searchInput.addEventListener('input',()=>{applyFilters();});
+    sortSelect.addEventListener('change',applyFilters);
+
+    // initial render
+    applyFilters();
+
+    // try to get user location for distance sorting
+    sortSelect.addEventListener('change',async()=>{
+      if(sortSelect.value==='distance'){
+        if(navigator.geolocation){
+          navigator.geolocation.getCurrentPosition(pos=>{
+            const {latitude,longitude} = pos.coords;
+            const withDist = laundries.map(l=>{return {...l,dist:haversine(latitude,longitude,l.lat,l.lng)}});
+            withDist.sort((a,b)=>a.dist-b.dist);
+            renderList(withDist);
+            updateMarkers(withDist);
+          },err=>{alert('Location needed to sort by distance. Please allow location or choose another sort.'); sortSelect.value='recommended';});
+        } else {alert('Geolocation not supported'); sortSelect.value='recommended';}
+      } else { applyFilters(); }
+    });
+
+    function haversine(lat1,lon1,lat2,lon2){
+      function toRad(x){return x*Math.PI/180}
+      const R=6371; const dLat=toRad(lat2-lat1); const dLon=toRad(lon2-lon1);
+      const a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)*Math.sin(dLon/2);
+      const c=2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+      return R*c; // km
+    }
+
+    listEl.addEventListener('keydown',e=>{
+      if(e.key==='Enter') e.target.click();
+    });
+
+  </script>
+</body>
+</html>
